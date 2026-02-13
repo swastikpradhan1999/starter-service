@@ -1,0 +1,29 @@
+# Build output
+target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Git
+.git/
+.gitignore
+
+# Documentation (not needed in image)
+README.md
+*.md
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local config files
+application-local.yml
+*.log
+
+# Docker files (avoid recursive issues)
+Dockerfile
+docker-compose.yml
+.dockerignore
