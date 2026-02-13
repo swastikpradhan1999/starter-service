@@ -109,6 +109,238 @@ Response:
 
 ---
 
+## Test Cases & Expected Behavior
+
+Below are test scenarios demonstrating the API behavior. These can be verified by running the service or reviewed as documentation of expected functionality.
+
+### Test 1: Health Check Returns Service Status
+
+```bash
+curl -s http://localhost:8080/health
+```
+
+**Expected Response (HTTP 200):**
+```json
+{
+  "status": "UP",
+  "version": "1.0.0",
+  "timestamp": "2026-02-13T12:48:48.123Z"
+}
+```
+
+✅ **Validates:** Service is running and reporting version correctly.
+
+---
+
+### Test 2: Basic Example Request
+
+```bash
+curl -s -X POST http://localhost:8080/example \
+  -H "Content-Type: application/json" \
+  -d '{"userId": "user1", "value": 100}'
+```
+
+**Expected Response (HTTP 200):**
+```json
+{
+  "status": "SUCCESS",
+  "requestId": "54577c1f-ae35-4e5e-88ce-814f129aff02"
+}
+```
+
+✅ **Validates:** Endpoint accepts valid input and returns a unique request ID.
+
+---
+
+### Test 3: Idempotency - Same Input Returns Same Request ID
+
+**First Request:**
+```bash
+curl -s -X POST http://localhost:8080/example \
+  -H "Content-Type: application/json" \
+  -d '{"userId": "user1", "value": 100}'
+```
+Response: `{"status":"SUCCESS","requestId":"54577c1f-ae35-4e5e-88ce-814f129aff02"}`
+
+**Second Request (identical input):**
+```bash
+curl -s -X POST http://localhost:8080/example \
+  -H "Content-Type: application/json" \
+  -d '{"userId": "user1", "value": 100}'
+```
+Response: `{"status":"SUCCESS","requestId":"54577c1f-ae35-4e5e-88ce-814f129aff02"}`
+
+✅ **Validates:** Same `userId` + `value` returns **identical** `requestId` (idempotent behavior).
+
+---
+
+### Test 4: Different Value Returns New Request ID
+
+```bash
+curl -s -X POST http://localhost:8080/example \
+  -H "Content-Type: application/json" \
+  -d '{"userId": "user1", "value": 200}'
+```
+
+**Expected Response (HTTP 200):**
+```json
+{
+  "status": "SUCCESS",
+  "requestId": "6ad16538-dc9e-4188-aed4-5d87ef7de7cf"
+}
+```
+
+✅ **Validates:** Different `value` generates a **new** `requestId`.
+
+---
+
+### Test 5: Different User ID Returns New Request ID
+
+```bash
+curl -s -X POST http://localhost:8080/example \
+  -H "Content-Type: application/json" \
+  -d '{"userId": "user2", "value": 100}'
+```
+
+**Expected Response (HTTP 200):**
+```json
+{
+  "status": "SUCCESS",
+  "requestId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+}
+```
+
+✅ **Validates:** Different `userId` generates a **new** `requestId`.
+
+---
+
+### Test 6: Validation Error - Missing userId
+
+```bash
+curl -s -X POST http://localhost:8080/example \
+  -H "Content-Type: application/json" \
+  -d '{"value": 100}'
+```
+
+**Expected Response (HTTP 400):**
+```json
+{
+  "error": "Validation Failed",
+  "message": "Invalid request parameters",
+  "requestId": "abc12345-...",
+  "timestamp": "2026-02-13T12:50:00Z",
+  "details": ["userId is required"]
+}
+```
+
+✅ **Validates:** Missing required field returns 400 with descriptive error.
+
+---
+
+### Test 7: Validation Error - Missing value
+
+```bash
+curl -s -X POST http://localhost:8080/example \
+  -H "Content-Type: application/json" \
+  -d '{"userId": "user1"}'
+```
+
+**Expected Response (HTTP 400):**
+```json
+{
+  "error": "Validation Failed",
+  "message": "Invalid request parameters",
+  "requestId": "def67890-...",
+  "timestamp": "2026-02-13T12:50:00Z",
+  "details": ["value is required"]
+}
+```
+
+✅ **Validates:** Missing required field returns 400 with descriptive error.
+
+---
+
+### Test 8: Validation Error - Empty Request Body
+
+```bash
+curl -s -X POST http://localhost:8080/example \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+**Expected Response (HTTP 400):**
+```json
+{
+  "error": "Validation Failed",
+  "message": "Invalid request parameters",
+  "requestId": "ghi11111-...",
+  "timestamp": "2026-02-13T12:50:00Z",
+  "details": ["userId is required", "value is required"]
+}
+```
+
+✅ **Validates:** Multiple validation errors are returned together.
+
+---
+
+### Test 9: Malformed JSON
+
+```bash
+curl -s -X POST http://localhost:8080/example \
+  -H "Content-Type: application/json" \
+  -d 'not valid json'
+```
+
+**Expected Response (HTTP 400):**
+```json
+{
+  "error": "Bad Request",
+  "message": "Malformed JSON request",
+  "requestId": "jkl22222-...",
+  "timestamp": "2026-02-13T12:50:00Z"
+}
+```
+
+✅ **Validates:** Malformed JSON is handled gracefully with clear error message.
+
+---
+
+### Test 10: Request Correlation (X-Request-ID Header)
+
+```bash
+curl -s -X POST http://localhost:8080/example \
+  -H "Content-Type: application/json" \
+  -H "X-Request-ID: my-custom-trace-id-12345" \
+  -d '{"userId": "user1", "value": 999}' \
+  -i | grep -i x-request-id
+```
+
+**Expected Response Header:**
+```
+X-Request-ID: my-custom-trace-id-12345
+```
+
+✅ **Validates:** Custom correlation ID is propagated through the request/response cycle.
+
+---
+
+### Test Summary Table
+
+| Test | Scenario | Expected Status | Key Assertion |
+|------|----------|-----------------|---------------|
+| 1 | Health check | 200 | Returns `status: UP` |
+| 2 | Valid POST /example | 200 | Returns `requestId` |
+| 3 | Idempotency (same input) | 200 | Same `requestId` returned |
+| 4 | Different value | 200 | New `requestId` generated |
+| 5 | Different userId | 200 | New `requestId` generated |
+| 6 | Missing userId | 400 | Validation error with details |
+| 7 | Missing value | 400 | Validation error with details |
+| 8 | Empty body | 400 | Multiple validation errors |
+| 9 | Malformed JSON | 400 | Graceful error handling |
+| 10 | Custom X-Request-ID | 200 | Header propagated |
+
+---
+
 ## Design Decisions
 
 ### Package Structure
