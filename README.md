@@ -225,15 +225,17 @@ curl -s -X POST http://localhost:8080/example \
 **Expected Response (HTTP 400):**
 ```json
 {
-  "error": "Validation Failed",
-  "message": "Invalid request parameters",
-  "requestId": "abc12345-...",
-  "timestamp": "2026-02-13T12:50:00Z",
-  "details": ["userId is required"]
+  "error": "VALIDATION_ERROR",
+  "message": "Request validation failed",
+  "requestId": "1ec6ba59-da91-4e1b-a947-bc5b5b30d536",
+  "timestamp": "2026-02-13T14:28:52.780720881Z",
+  "details": ["userId: userId is required"]
 }
 ```
 
-✅ **Validates:** Missing required field returns 400 with descriptive error.
+> **Note:** The `requestId` here is the **correlation ID** (set by the request filter for tracing), not the idempotency ID. It's always present in responses for debugging purposes.
+
+✅ **Validates:** Missing required field returns 400 with descriptive error and correlation ID.
 
 ---
 
@@ -248,11 +250,11 @@ curl -s -X POST http://localhost:8080/example \
 **Expected Response (HTTP 400):**
 ```json
 {
-  "error": "Validation Failed",
-  "message": "Invalid request parameters",
-  "requestId": "def67890-...",
+  "error": "VALIDATION_ERROR",
+  "message": "Request validation failed",
+  "requestId": "def67890-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
   "timestamp": "2026-02-13T12:50:00Z",
-  "details": ["value is required"]
+  "details": ["value: value is required"]
 }
 ```
 
@@ -271,11 +273,11 @@ curl -s -X POST http://localhost:8080/example \
 **Expected Response (HTTP 400):**
 ```json
 {
-  "error": "Validation Failed",
-  "message": "Invalid request parameters",
-  "requestId": "ghi11111-...",
+  "error": "VALIDATION_ERROR",
+  "message": "Request validation failed",
+  "requestId": "ghi11111-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
   "timestamp": "2026-02-13T12:50:00Z",
-  "details": ["userId is required", "value is required"]
+  "details": ["userId: userId is required", "value: value is required"]
 }
 ```
 
@@ -294,9 +296,9 @@ curl -s -X POST http://localhost:8080/example \
 **Expected Response (HTTP 400):**
 ```json
 {
-  "error": "Bad Request",
-  "message": "Malformed JSON request",
-  "requestId": "jkl22222-...",
+  "error": "INVALID_REQUEST",
+  "message": "Malformed JSON request body",
+  "requestId": "jkl22222-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
   "timestamp": "2026-02-13T12:50:00Z"
 }
 ```
